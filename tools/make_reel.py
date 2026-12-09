@@ -3,7 +3,14 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 files = open('/home/claude/work/files.txt').read().split('\n')
 W,H,FPS = 1080,1920,30
-B="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+G="/usr/share/fonts/truetype/google-fonts/"
+def LORA(size):
+    f=ImageFont.truetype(G+"Lora-Variable.ttf",size)
+    try: f.set_variation_by_axes([700])
+    except Exception: pass
+    return f
+def POP(size): return ImageFont.truetype(G+"Poppins-Bold.ttf",size)
+FONTS=[LORA,POP,LORA,LORA,POP]  # per caption scene
 # (start,end,image index,(zoom0,zoom1),(panx,pany))
 SH=[(0,3,118,(1.0,1.18),(0,0)),(3,9,76,(1.15,1.0),(0.5,0)),(9,15,111,(1.0,1.2),(0,0.2)),
     (15,18.5,61,(1.0,1.18),(0,-0.3)),(18.5,22,91,(1.15,1.0),(0.3,0)),(22,28,108,(1.0,1.2),(0,0.1))]
@@ -54,12 +61,12 @@ def frame(t):
         prev=SH[idx-1]; a=(t-cur[0])/0.4
         im=Image.blend(shot(prev,t),im,a)
     im=im.convert('RGBA'); im.alpha_composite(GR); d=ImageDraw.Draw(im)
-    f=ImageFont.truetype(B,44); lab="UMRAH TODAY"; tw=d.textlength(lab,font=f)
+    f=POP(40); lab="UMRAH TODAY"; tw=d.textlength(lab,font=f)
     d.rounded_rectangle([(W-tw)/2-36,150,(W+tw)/2+36,240],20,fill=(255,255,255,235)); d.text(((W-tw)/2,165),lab,font=f,fill=(12,70,55,255))
-    for s,e,size,lines in CAP:
+    for ci,(s,e,size,lines) in enumerate(CAP):
         if s<=t<e:
             a=min(1,(t-s)/0.35); a=1-(1-a)**3
-            ft=ImageFont.truetype(B,size); lh=int(size*1.3)
+            ft=FONTS[ci](size); lh=int(size*1.3)
             L=[]
             for ln in lines: L+=wrap(d,ln,ft,W-140)
             tot=lh*len(L); y0=(1500 if len(L)<5 else 1450)-tot//2+ (0 if s>0 else -450) +int((1-a)*40)
