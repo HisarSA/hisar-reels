@@ -3,6 +3,7 @@
 ## Facts
 - Use only facts visible on the Hisar website. If unsure, leave it out.
 - Prices in ZAR only. Never quote a price that is not on the site.
+- Prices differ by departure city (Johannesburg, Durban, Cape Town) and by room type. Always name the city and room type next to a price. See `data/umrah-prices.md`.
 - Sold-out departures: say so briefly and point to the next dates.
 
 ## Footage
