@@ -17,3 +17,8 @@
 ## Customers
 - No customer names, numbers or documents in any video, script or this repository.
 - Never commit passwords, API keys or database dumps. Use repository secrets.
+
+## Brand colors (read from hisaruniversal.co.za on 2026-12-09)
+- Navy #0A2A66 (series pill, overlays), turquoise #14B2B4 (main highlight), deep teal #0F3D3E, accent teal #207178
+- WhatsApp green #25D366 only for the WhatsApp call to action and the handle. Ravza green is the other allowed accent.
+- No yellow or gold in videos. No added camera shake, zoom or pan: clips play as they are.
