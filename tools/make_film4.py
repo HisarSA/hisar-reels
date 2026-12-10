@@ -12,8 +12,8 @@ def POP(s):return ImageFont.truetype(G+"Poppins-Medium.ttf",s)
 TURQ=(20,178,180);GREEN=(37,211,102);WHITE=(255,255,255)
 R=[l.strip() for l in open('/home/claude/clips/rest.txt')];N=[l.strip() for l in open('/home/claude/clips/new.txt')];P=[l.strip() for l in open('/home/claude/clips/pex.txt')]
 TOTAL=float(sys.argv[3]);TAIL=4.5
-UM=[(R[82],2),(R[57],0.5),(P[5],0),(R[76],1),(R[80],3),(R[38],0.5),(R[85],2),(R[73],0),(N[8],0)];UMEND=(R[74],0)
-HJ=[(R[64],0),(N[10],2),(R[28],0),(R[78],0),(R[3],1),(N[9],0),(R[76],1),(R[52],0.5),(R[68],5)];HJEND=(R[85],6)
+UM=[(R[82],2),(R[57],0.5),(P[5],0),(R[76],1),(R[73],0),(R[38],0.5),(R[85],2),(R[73],0),(N[8],0)];UMEND=(R[74],0)
+HJ=[(R[64],0),(N[10],2),(R[28],0),(R[78],0),(R[3],1),(N[9],0),(R[76],1),(R[73],0),(R[68],5)];HJEND=(R[85],6)
 n=max(5,round((TOTAL-TAIL)/4.4));D=[(TOTAL-TAIL)/n]*n
 SETS={'umrah':UM[:n-1]+[UMEND],'hajj':HJ[:n-1]+[HJEND]}
 files=SETS[sys.argv[1]];out=sys.argv[2]
