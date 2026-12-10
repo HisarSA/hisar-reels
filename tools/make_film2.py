@@ -1,0 +1,69 @@
+import subprocess, sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+W,H,FPS=1080,1920,30
+G="/usr/share/fonts/truetype/google-fonts/"
+def LORA(s):
+    f=ImageFont.truetype(G+"Lora-Variable.ttf",s)
+    try:f.set_variation_by_axes([500])
+    except Exception:pass
+    return f
+def POP(s):return ImageFont.truetype(G+"Poppins-Medium.ttf",s)
+TURQ=(20,178,180);GREEN=(37,211,102);WHITE=(255,255,255)
+R=[l.strip() for l in open('/home/claude/clips/rest.txt')];N=[l.strip() for l in open('/home/claude/clips/new.txt')];P=[l.strip() for l in open('/home/claude/clips/pex.txt')]
+D=[4.5,4.5,4.75,4.75,6,6,5.15,5.15,4.85,4.85]
+SETS={'umrah':[(R[82],2),(R[57],0.5),(P[5],0),(R[76],1),(R[80],3),(R[38],0.5),(R[85],2),(R[73],0),(N[8],0),(R[74],0)],
+      'hajj':[(R[64],0),(N[10],2),(R[28],0),(R[78],0),(R[50],3),(R[59],2),(R[22],2),(R[52],0.5),(R[68],5),(R[85],6)]}
+files=SETS[sys.argv[1]];out=sys.argv[2]
+XF=0.8;TAIL=4.5;ST=[sum(D[:i]) for i in range(len(D))];DUR=sum(D)+TAIL
+def ease(x):x=max(0,min(1,x));return x*x*(3-2*x)
+def spw(d,t,f,sp):return sum(d.textlength(c,font=f)+sp for c in t)-sp
+def spaced(d,t,f,x,y,fill,sp):
+    for c in t:d.text((x,y),c,font=f,fill=fill);x+=d.textlength(c,font=f)+sp
+class Reader:
+    def __init__(s,path,ss,dur):
+        s.p=subprocess.Popen(["ffmpeg","-loglevel","error","-ss",str(ss),"-t",str(dur),"-i",path,"-an","-vf","fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920","-f","rawvideo","-pix_fmt","rgb24","-"],stdout=subprocess.PIPE);s.last=None
+    def get(s):
+        b=s.p.stdout.read(W*H*3)
+        if len(b)==W*H*3:s.last=np.frombuffer(b,dtype='uint8').reshape(H,W,3)
+        return s.last
+    def close(s):
+        try:s.p.kill()
+        except Exception:pass
+RD={}
+def rd(i):
+    if i not in RD:
+        dur=D[i]+XF+(TAIL if i==len(files)-1 else 0)+0.2
+        RD[i]=Reader(files[i][0],files[i][1],dur)
+    return RD[i]
+cache={}
+def fr(i,t):
+    if cache.get(i,(None,-1))[1]==t:return cache[i][0]
+    a=rd(i).get();cache[i]=(a,t);return a
+def video(t):
+    i=max(k for k in range(len(D)) if ST[k]<=t);lt=t-ST[i]
+    a=fr(i,t).astype('float32')
+    if i>0 and lt<XF:
+        b=fr(i-1,t).astype('float32');k=ease(lt/XF);a=b*(1-k)+a*k
+    elif i>0 and i-1 in RD:
+        RD[i-1].close();RD.pop(i-1)
+    return a
+ys=np.linspace(0,1,H)[:,None];g=np.zeros((H,W,4),'uint8');g[...,0]=6;g[...,1]=24;g[...,2]=60
+g[...,3]=np.broadcast_to((np.clip((ys-0.6)/0.4,0,1)*90).astype('uint8'),(H,W));GR=Image.fromarray(g,'RGBA')
+END=DUR-TAIL+0.3
+def frame(t):
+    a=video(t)
+    im=Image.fromarray(a.clip(0,255).astype('uint8'),'RGB').convert('RGBA');im.alpha_composite(GR)
+    ea=ease((t-END)/1.0)
+    if ea>0:
+        ov=Image.new('RGBA',(W,H),(6,24,60,int(235*ea)));im=Image.alpha_composite(im,ov)
+        lay=Image.new('RGBA',(W,H),(0,0,0,0));d=ImageDraw.Draw(lay);ta=ease((t-END-0.6)/0.9);al=int(255*ta)
+        for txt,f,c,y,sp in [("Hisar Universal",LORA(92),WHITE,820,4),("@hisaruniversal",POP(46),TURQ,970,2),("WhatsApp +27 65 510 4504",POP(44),GREEN,1050,1)]:
+            w=spw(d,txt,f,sp);spaced(d,txt,f,(W-w)/2,y,c+(al,),sp)
+        im=Image.alpha_composite(im,lay)
+    arr=np.asarray(im.convert('RGB')).astype('float32')
+    arr*=ease(t/1.5)*(1-ease((t-(DUR-0.6))/0.6))   # fade in from black, fade out to black
+    return Image.fromarray(arr.clip(0,255).astype('uint8'),'RGB')
+p=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-f","lavfi","-i","anullsrc=r=44100:cl=stereo","-t",str(DUR),"-c:v","libx264","-preset","veryfast","-crf","20","-pix_fmt","yuv420p","-c:a","aac","-shortest","-movflags","+faststart",out],stdin=subprocess.PIPE)
+for n in range(int(DUR*FPS)):p.stdin.write(frame(n/FPS).tobytes())
+p.stdin.close();p.wait();print('exit',p.returncode,'dur',DUR)
